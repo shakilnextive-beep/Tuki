@@ -284,7 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: "Tuki")
         b.appearsDisabled = paused
         if Pref.bool(Pref.showRecentInMenu), let first = Store.shared.clips.first(where: { !$0.pinned }) {
-            let one = first.text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+            let one = first.preview.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
             b.title = " " + (one.count > 20 ? String(one.prefix(20)) + "…" : one)
         } else {
             b.title = ""

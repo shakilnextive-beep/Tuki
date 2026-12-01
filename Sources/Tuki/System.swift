@@ -55,6 +55,8 @@ final class ClipboardWatcher {
         }
         if let s = pb.string(forType: .string), !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard Pref.bool(Pref.saveText) else { return }
+            // Huge text (a whole web page or log) is left out of history; the system clipboard still has it.
+            if s.utf8.count > ClipItem.maxTextBytes { CopySound.play(); return }
             var item = ClipItem(kind: Self.classify(s, app: app), text: s, app: app, date: Date())
             item.bundleID = bundle
             // Keep formatting (bold, links, colours) so it can be pasted back with it.

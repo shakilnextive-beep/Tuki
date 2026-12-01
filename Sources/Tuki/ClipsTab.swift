@@ -273,7 +273,7 @@ struct ClipRow: View {
                 .frame(maxWidth: 420, maxHeight: 320).padding(10)
         } else {
             ScrollView {
-                Text(item.kind == .file ? (item.files ?? []).joined(separator: "\n") : item.text)
+                Text(item.kind == .file ? (item.files ?? []).joined(separator: "\n") : item.preview)
                     .font(item.kind == .code ? Theme.mono : .system(size: 13))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,7 +335,7 @@ struct ClipRow: View {
     }
 
     @ViewBuilder private var mainText: some View {
-        let t = specialSymbols ? SpecialSymbols.show(item.text) : item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = specialSymbols ? SpecialSymbols.show(item.preview) : item.preview.trimmingCharacters(in: .whitespacesAndNewlines)
         switch item.kind {
         case .link where ui.query.isEmpty:
             let bare = t.replacingOccurrences(of: #"^https?://"#, with: "", options: .regularExpression)
@@ -352,7 +352,7 @@ struct ClipRow: View {
     private var meta: String {
         var parts = [item.app, Ago.short(item.date)]
         switch item.kind {
-        case .text: parts.append("\(item.text.count) chars")
+        case .text: parts.append(item.sizeLabel)
         case .color: if let r = ColorText.rgbString(item.text) { parts.append(r) }
         case .image: if let s = item.imageSize { parts.append(s) }
         case .file: parts.append("\(item.files?.count ?? 1) file\((item.files?.count ?? 1) == 1 ? "" : "s")")

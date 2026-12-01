@@ -23,6 +23,22 @@ struct ClipItem: Codable, Identifiable, Equatable {
 
     var copies: Int { count ?? 1 }
     var firstCopied: Date { firstDate ?? date }
+
+    /// Text bigger than this (about 250 book pages) is not kept in history: drawing or
+    /// searching it froze the panel. The copy itself still works normally.
+    static let maxTextBytes = 500_000
+    var isTooBig: Bool { kind != .image && text.utf8.count > ClipItem.maxTextBytes }
+
+    /// What the panel shows. Long text is cut to its start so rows stay fast; paste always uses the full `text`.
+    var preview: String {
+        guard text.utf8.count > 4_000 else { return text }
+        return String(text.prefix(2_000)) + "…"
+    }
+    /// Character count for the row; long text uses its byte size so we never walk huge strings while drawing.
+    var sizeLabel: String {
+        let b = text.utf8.count
+        return b > 100_000 ? "\(b / 1000)K chars" : "\(text.count) chars"
+    }
 }
 
 struct Snippet: Codable, Identifiable, Equatable {
@@ -76,7 +92,8 @@ final class Store: ObservableObject {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
         guard let saved = try? dec.decode(SavedData.self, from: data) else { return }
-        clips = saved.clips
+        clips = saved.clips.filter { !$0.isTooBig }
+        if clips.count != saved.clips.count { DispatchQueue.main.async { Store.shared.writeNow() } }
         snippets = saved.snippets
         folders = saved.folders.isEmpty ? folders : saved.folders
         recentEmoji = saved.recentEmoji
@@ -102,6 +119,7 @@ final class Store: ObservableObject {
     // MARK: clips
 
     func add(_ item: ClipItem) {
+        guard !item.isTooBig else { return }
         var item = item
         // Same content copied again: move it to the top instead of adding a duplicate.
         if let i = clips.firstIndex(where: { $0.kind == item.kind && $0.kind != .image && $0.text == item.text }) {
